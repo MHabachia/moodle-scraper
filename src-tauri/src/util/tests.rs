@@ -301,6 +301,27 @@ fn secrets_are_redacted() {
     );
 }
 
+#[test]
+fn cookies_json_encoded_and_access_tokens_are_redacted() {
+    assert_eq!(
+        redact("Cookie: MoodleSession=abc123; MOODLEID1_=xyz%2F; theme=dark"),
+        "Cookie: MoodleSession=***; MOODLEID1_=***; theme=dark"
+    );
+    assert_eq!(redact("MoodleSessionTest=q1"), "MoodleSessionTest=***");
+    assert_eq!(
+        redact(r#"{"sesskey":"AbC","token": "t1","wstoken" : "w2","x":"y"}"#),
+        r#"{"sesskey":"***","token": "***","wstoken" : "***","x":"y"}"#
+    );
+    assert_eq!(
+        redact("next=%2Fx%3Fsesskey%3DAbC%26token%3DT1%26id%3D5"),
+        "next=%2Fx%3Fsesskey%3D***%26token%3D***%26id%3D5"
+    );
+    assert_eq!(redact("?access_token=AT9&a=1"), "?access_token=***&a=1");
+    // Gegenproben: ähnliche Wörter bleiben stehen
+    assert_eq!(redact("monkey=1 keyboard tokens"), "monkey=1 keyboard tokens");
+    assert_eq!(redact(r#"{"id":"5"}"#), r#"{"id":"5"}"#);
+}
+
 #[cfg(unix)]
 #[test]
 fn forbidden_destinations() {

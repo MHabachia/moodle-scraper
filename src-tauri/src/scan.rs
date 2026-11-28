@@ -68,7 +68,7 @@ pub async fn probe(ctx: &Ctx, start: &Url) -> Result<Probe, String> {
         }
         if is_html_response(resp.headers()) {
             let final_url = resp.url().clone();
-            let html = resp.text().await.map_err(|e| e.to_string())?;
+            let html = resp.text().await.map_err(net_err)?;
             if !is_logged_in(&html) && final_url.path().contains("login") {
                 return Err(SESSION_EXPIRED.into());
             }
@@ -177,7 +177,7 @@ async fn resolve_link(ctx: &Ctx, url: &Url) -> Result<Option<String>, String> {
     if !resp.status().is_success() {
         return Err(format!("HTTP {}", resp.status().as_u16()));
     }
-    let html = resp.text().await.map_err(|e| e.to_string())?;
+    let html = resp.text().await.map_err(net_err)?;
     Ok(parse_url_page(&html))
 }
 
@@ -307,7 +307,7 @@ pub async fn scan_course_inner(ctx: &Ctx, course_id: &str) -> Result<CourseConte
         return Err(format!("Kurs nicht erreichbar (HTTP {}).", resp.status().as_u16()));
     }
     let final_url = resp.url().clone();
-    let html = resp.text().await.map_err(|e| e.to_string())?;
+    let html = resp.text().await.map_err(net_err)?;
     if !is_logged_in(&html) {
         return Err(SESSION_EXPIRED.into());
     }
