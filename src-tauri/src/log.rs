@@ -75,4 +75,22 @@ mod tests {
         assert!(tail_of(&p, 5).contains("neu"));
         let _ = fs::remove_dir_all(&dir);
     }
+
+    #[test]
+    fn diagnostics_report_contains_no_session_secrets() {
+        let dir = std::env::temp_dir().join(format!("ms-log-diag-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let p = dir.join(FILE_NAME);
+
+        write_line(&p, "ERROR", "Cookie: MoodleSession=COOKIE1; MOODLEID1_=COOKIE2");
+        write_line(&p, "ERROR", r#"Antwort {"sesskey":"SESS1","wstoken":"TOK1"}"#);
+        write_line(&p, "WARN", "GET /lib/ajax/service.php?sesskey=SESS2&info=x token=TOK2");
+        let report = crate::diagnostics::build_report(&tail_of(&p, 300));
+        for secret in ["COOKIE1", "COOKIE2", "SESS1", "SESS2", "TOK1", "TOK2"] {
+            assert!(!report.contains(secret), "{secret} im Bericht:\n{report}");
+        }
+        assert!(report.contains("MoodleSession=***") && report.contains("service.php"));
+        let _ = fs::remove_dir_all(&dir);
+    }
 }

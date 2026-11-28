@@ -224,7 +224,7 @@ pub async fn ajax(ctx: &Ctx, method: &str, args: serde_json::Value) -> Result<se
     if !resp.status().is_success() {
         return Err(format!("HTTP {}", resp.status().as_u16()));
     }
-    let v: serde_json::Value = resp.json().await.map_err(|e| e.to_string())?;
+    let v: serde_json::Value = resp.json().await.map_err(net_err)?;
     let first = v.get(0).ok_or("Leere Antwort")?;
     if first.get("error").and_then(|e| e.as_bool()).unwrap_or(true) {
         let code = first["exception"]["errorcode"].as_str().unwrap_or("");
@@ -440,7 +440,7 @@ async fn list_courses_html(ctx: &Ctx) -> Result<Vec<Course>, String> {
     for path in ["my/courses.php", "my/"] {
         let url = ctx.join(path)?;
         let resp = ctx.get(&url).send().await.map_err(net_err)?;
-        let html = resp.text().await.map_err(|e| e.to_string())?;
+        let html = resp.text().await.map_err(net_err)?;
         if !is_logged_in(&html) {
             return Err(SESSION_EXPIRED.into());
         }
@@ -490,6 +490,19 @@ mod tests {
         let ctx = Ctx::new(Url::parse(&format!("http://{moodle}/")).unwrap(), "MoodleSession=abc").unwrap();
         let r = ajax(&ctx, "core_session_touch", serde_json::json!({})).await;
         assert!(r.is_err(), "Weiterleitung darf nicht gefolgt werden");
+    }
+
+    #[tokio::test]
+    async fn ajax_error_hides_sesskey() {
+        // Die AJAX-URL enthält den Sesskey. reqwest 0.12 hängt sie nur an Sendefehler an, nicht an
+        // Lesefehler. Der Test sichert ab, dass das auch nach einem Update so bleibt.
+        let moodle = spawn(|_| resp(200, &[("Content-Type", "application/json")], b"{kaputt")).await;
+        let mut ctx = Ctx::new(Url::parse(&format!("http://{moodle}/")).unwrap(), "MoodleSession=abc").unwrap();
+        ctx.sesskey = "GEHEIMERSESSKEY".into();
+        let err = ajax(&ctx, "core_session_touch", serde_json::json!({}))
+            .await
+            .unwrap_err();
+        assert!(!err.contains("GEHEIMERSESSKEY"), "Sesskey in Fehlermeldung: {err}");
     }
 
     #[test]
