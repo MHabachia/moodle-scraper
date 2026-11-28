@@ -1,6 +1,6 @@
 # Changelog
 
-## Unveröffentlicht
+## 1.3.7
 
 - Sicherheit: Fehlermeldungen und das Protokoll schwärzen jetzt auch Session-Cookies (`MoodleSession…`, `MOODLEID…`), Sesskeys und Tokens in JSON, URL-kodierte Sesskeys und Tokens sowie `access_token`. Fehler beim Lesen einer Antwort werden wie Netzwerkfehler geschwärzt weitergegeben. Eine konkrete Lücke war nicht bekannt.
 
