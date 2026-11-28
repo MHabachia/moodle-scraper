@@ -5,7 +5,7 @@ use crate::log;
 use crate::parse::{is_logged_in, parse_courses_html, parse_sesskey, parse_user};
 use crate::secure;
 use crate::types::{Course, SessionInfo};
-use crate::util::{is_private_host, is_private_ip, lock, normalize_url, redact};
+use crate::util::{is_private_ip, lock, normalize_url, redact, redirect_allowed};
 use reqwest::cookie::{CookieStore, Jar};
 use reqwest::dns::{Addrs, Name, Resolve, Resolving};
 use std::net::SocketAddr;
@@ -64,23 +64,25 @@ impl Ctx {
     /// `cookie_header` kommt als "a=b; c=d" aus dem Login-Fenster. Der Jar schickt Cookies
     /// nur an passende Hosts und übernimmt neue Werte vom Server.
     pub fn new(base: Url, cookie_header: &str) -> Result<Self, String> {
+        let https = base.scheme() == "https";
+        // Der Header aus dem Login-Fenster oder dem Passwortspeicher hat keine Attribute mehr.
+        // Bei https markieren wir die Cookies als Secure, damit der Jar sie nie über http schickt.
+        let attrs = if https { "; Path=/; Secure" } else { "; Path=/" };
         let jar = Arc::new(Jar::default());
         for pair in cookie_header.split(';').map(str::trim).filter(|p| p.contains('=')) {
-            jar.add_cookie_str(&format!("{pair}; Path=/"), &base);
+            jar.add_cookie_str(&format!("{pair}{attrs}"), &base);
         }
 
-        let base_host = base.host_str().unwrap_or_default().to_string();
         let resolver = Arc::new(PublicOnlyResolver {
-            allowed_host: base_host.clone(),
+            allowed_host: base.host_str().unwrap_or_default().to_string(),
         });
-        // Weiterleitungen nur zum selben Host oder zu öffentlichen https-Adressen, nie in interne Netze
+        // Nur https (außer bei Loopback), nie in interne Netze, nie mit Zugangsdaten in der URL
+        let policy_base = base.clone();
         let policy = reqwest::redirect::Policy::custom(move |attempt| {
             if attempt.previous().len() >= 10 {
                 return attempt.error("Zu viele Weiterleitungen");
             }
-            let u = attempt.url();
-            let host = u.host_str().unwrap_or("");
-            if host == base_host || (u.scheme() == "https" && !is_private_host(host)) {
+            if redirect_allowed(&policy_base, attempt.url()) {
                 attempt.follow()
             } else {
                 attempt.error("Weiterleitung auf ein unsicheres Ziel blockiert")
@@ -92,6 +94,9 @@ impl Ctx {
                 .dns_resolver(resolver.clone())
                 .cookie_provider(jar.clone())
                 .redirect(redirect)
+                // Zweite Schicht: Bei einer https-Instanz verlässt keine http-Anfrage den Client,
+                // weder direkt noch über eine Weiterleitung.
+                .https_only(https)
                 .connect_timeout(Duration::from_secs(20))
                 .read_timeout(Duration::from_secs(60))
                 .build()
@@ -485,5 +490,63 @@ mod tests {
         let ctx = Ctx::new(Url::parse(&format!("http://{moodle}/")).unwrap(), "MoodleSession=abc").unwrap();
         let r = ajax(&ctx, "core_session_touch", serde_json::json!({})).await;
         assert!(r.is_err(), "Weiterleitung darf nicht gefolgt werden");
+    }
+
+    #[test]
+    fn https_session_cookie_is_never_offered_over_http() {
+        // Derselbe Weg für Login-Fenster und Passwortspeicher: beide liefern nur "name=value".
+        let ctx = Ctx::new(Url::parse("https://moodle.example/").unwrap(), "MoodleSession=abc; x=1").unwrap();
+        let https = Url::parse("https://moodle.example/my/").unwrap();
+        let http = Url::parse("http://moodle.example/my/").unwrap();
+        let http_port = Url::parse("http://moodle.example:8080/my/").unwrap();
+        assert!(ctx.jar.cookies(&https).is_some());
+        assert!(ctx.jar.cookies(&http).is_none());
+        assert!(ctx.jar.cookies(&http_port).is_none());
+        // Für den Passwortspeicher bleiben Name und Wert erhalten (Reihenfolge legt der Jar fest)
+        let saved = ctx.cookie_header().unwrap();
+        assert!(saved.contains("MoodleSession=abc") && saved.contains("x=1"), "{saved}");
+    }
+
+    #[tokio::test]
+    async fn https_instance_refuses_plain_http_requests() {
+        // https_only greift vor dem Verbindungsaufbau, der Test braucht kein Netzwerk.
+        let ctx = Ctx::new(Url::parse("https://moodle.example/").unwrap(), "MoodleSession=abc").unwrap();
+        let http = Url::parse("http://moodle.example/my/").unwrap();
+        assert!(ctx.get(&http).send().await.is_err());
+        assert!(ctx.get_no_redirect(&http).send().await.is_err());
+        assert!(ctx.post(&http).send().await.is_err());
+    }
+
+    #[tokio::test]
+    async fn loopback_redirect_over_http_keeps_cookie() {
+        let target = spawn(|r| {
+            let has_cookie = r.head.contains("MoodleSession=abc");
+            resp(if has_cookie { 200 } else { 403 }, &[], b"ok")
+        })
+        .await;
+        let location = format!("http://{target}/pluginfile.php/1/a.pdf");
+        let moodle = spawn(move |_| resp(302, &[("Location", location.as_str())], b"")).await;
+        let ctx = Ctx::new(Url::parse(&format!("http://{moodle}/")).unwrap(), "MoodleSession=abc").unwrap();
+        let r = ctx
+            .get(&ctx.join("mod/resource/view.php?id=1").unwrap())
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(
+            r.status(),
+            200,
+            "Weiterleitung zwischen Loopback-Adressen muss mit Cookie gefolgt werden"
+        );
+    }
+
+    #[tokio::test]
+    async fn loopback_instance_blocks_http_redirect_to_other_hosts() {
+        let moodle = spawn(|_| resp(302, &[("Location", "http://moodle.example/a.pdf")], b"")).await;
+        let ctx = Ctx::new(Url::parse(&format!("http://{moodle}/")).unwrap(), "MoodleSession=abc").unwrap();
+        let r = ctx.get(&ctx.join("mod/resource/view.php?id=1").unwrap()).send().await;
+        assert!(
+            r.is_err(),
+            "http-Weiterleitung zu einem fremden Host muss blockiert werden"
+        );
     }
 }
