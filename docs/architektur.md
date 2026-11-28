@@ -111,7 +111,7 @@ Jeder Name aus Moodle wird als Pfadbestandteil bereinigt: verbotene Zeichen weg,
   - bei Tests auf `main`, ob bestanden oder fehlgeschlagen,
   - bei fehlgeschlagenen Tests in Pull Requests aus dem eigenen Repository,
   - bei Pull Requests von Dependabot,
-  - bei neuen und geschlossenen Issues, neue mit den ersten 200 Zeichen des Textes,
+  - bei neuen und geschlossenen Issues, neue mit den ersten 200 Zeichen des Textes; nur wenn der Autor des Issues `OWNER`, `MEMBER` oder `COLLABORATOR` ist (`author_association`), damit fremde Konten keine Nachrichten auslösen,
   - bei gemergten Pull Requests.
 
   Tests aus Pull Requests von Forks lösen nichts aus. Bei Fehlschlägen nennt die Nachricht die gescheiterten Jobs und Schritte, die der Workflow über die Actions-API abfragt. Scheitert diese Abfrage, geht die Nachricht ohne Ursache raus. Unter Actions lässt sich mit „Run workflow“ eine Probenachricht schicken. Mit `run_id` zeigt sie die Ursache eines früheren Laufs.
