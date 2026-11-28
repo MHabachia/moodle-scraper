@@ -1,5 +1,9 @@
 # Changelog
 
+## Unveröffentlicht
+
+- Sicherheit: Bei einer https-Instanz folgt die App keiner Weiterleitung auf http mehr, auch nicht auf denselben Host. Vorher konnte das Session-Cookie so unverschlüsselt gesendet werden. Das Cookie ist jetzt als `Secure` markiert, und Weiterleitungen auf Adressen mit Zugangsdaten in der URL werden abgelehnt.
+
 ## 1.3.4
 
 - Update-Pakete werden ab dieser Version mit dem neuen, passwortgeschützten Schlüssel signiert. Wer noch eine Version vor 1.3.3 hat, installiert diese Version einmal von Hand.

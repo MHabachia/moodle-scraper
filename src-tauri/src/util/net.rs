@@ -105,6 +105,28 @@ pub fn url_allowed(base: &Url, url: &Url) -> bool {
         && url.port_or_known_default() == base.port_or_known_default()
 }
 
+/// Darf der HTTP-Client einer Weiterleitung von der Moodle-Instanz `base` nach `next` folgen?
+///
+/// Der Cookie-Jar hängt das Session-Cookie bei jedem Schritt neu an, sobald der Host passt.
+/// Deshalb muss das Schema hier geprüft werden, auch beim gleichen Host: Ein Schritt auf
+/// `http://` würde das Cookie sonst im Klartext senden. `http` bleibt nur erlaubt, wenn
+/// Basis und Ziel beide Loopback sind (lokale Tests). Zugangsdaten in der URL würde reqwest
+/// als Basic-Auth mitschicken, solche Ziele werden abgelehnt.
+pub fn redirect_allowed(base: &Url, next: &Url) -> bool {
+    if !next.username().is_empty() || next.password().is_some() {
+        return false;
+    }
+    let base_host = base.host_str().unwrap_or_default();
+    let Some(host) = next.host_str() else {
+        return false;
+    };
+    match next.scheme() {
+        "https" => host == base_host || !is_private_host(host),
+        "http" => is_local_host(base_host) && is_local_host(host),
+        _ => false,
+    }
+}
+
 /// Ist die Antwort laut Content-Type eine HTML-Seite (und keine Datei)?
 pub fn is_html_response(headers: &reqwest::header::HeaderMap) -> bool {
     headers

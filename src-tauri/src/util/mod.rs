@@ -11,7 +11,7 @@ mod time;
 
 pub use ics::build_ics;
 pub use net::{
-    filename_from_url, is_html_response, is_private_host, is_private_ip, normalize_url, parse_content_disposition,
+    filename_from_url, is_html_response, is_private_ip, normalize_url, parse_content_disposition, redirect_allowed,
     url_allowed,
 };
 pub use paths::{

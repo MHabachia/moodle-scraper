@@ -1,7 +1,7 @@
 //! Tests der Hilfsfunktionen.
 
 use super::ics::{escape_text as ics_escape, fold_line};
-use super::net::is_local_host;
+use super::net::{is_local_host, is_private_host};
 use super::time::ics_utc;
 use super::*;
 use std::collections::HashSet;
@@ -202,6 +202,50 @@ fn url_allowed_requires_same_origin() {
         "https://169.254.169.254/latest/meta-data",
     ] {
         assert!(!url_allowed(&base, &Url::parse(bad).unwrap()), "{bad}");
+    }
+}
+
+#[test]
+fn redirects_stay_on_https() {
+    let base = Url::parse("https://moodle.uni.de/").unwrap();
+    for ok in [
+        "https://moodle.uni.de/pluginfile.php/1/a.pdf",
+        "https://moodle.uni.de:8443/pluginfile.php/1/a.pdf",
+        "https://cdn.example.org/a.pdf",
+    ] {
+        assert!(redirect_allowed(&base, &Url::parse(ok).unwrap()), "{ok}");
+    }
+    for bad in [
+        "http://moodle.uni.de/pluginfile.php/1/a.pdf",
+        "http://moodle.uni.de:8080/pluginfile.php/1/a.pdf",
+        "http://cdn.example.org/a.pdf",
+        "http://127.0.0.1/a.pdf",
+        "https://10.0.0.5/a.pdf",
+        "https://user@moodle.uni.de/a.pdf",
+        "https://user:pw@moodle.uni.de/a.pdf",
+        "https://user:pw@cdn.example.org/a.pdf",
+        "ftp://moodle.uni.de/a.pdf",
+    ] {
+        assert!(!redirect_allowed(&base, &Url::parse(bad).unwrap()), "{bad}");
+    }
+}
+
+#[test]
+fn redirects_over_http_only_between_loopback_hosts() {
+    let local = Url::parse("http://127.0.0.1:8000/").unwrap();
+    for ok in [
+        "http://127.0.0.1:9000/a.pdf",
+        "http://localhost/a.pdf",
+        "http://[::1]/a.pdf",
+    ] {
+        assert!(redirect_allowed(&local, &Url::parse(ok).unwrap()), "{ok}");
+    }
+    for bad in [
+        "http://moodle.uni.de/a.pdf",
+        "http://10.0.0.5/a.pdf",
+        "http://user:pw@127.0.0.1:9000/a.pdf",
+    ] {
+        assert!(!redirect_allowed(&local, &Url::parse(bad).unwrap()), "{bad}");
     }
 }
 
