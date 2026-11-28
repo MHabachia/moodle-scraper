@@ -1,5 +1,11 @@
 # Changelog
 
+## Unveröffentlicht
+
+- Sicherheit: Links mit Zugangsdaten in der Adresse (`user:pw@`) werden nicht mehr abgerufen.
+- Sicherheit: Unverschlüsseltes http ist nur noch für `localhost` und Loopback-Adressen erlaubt, nicht mehr für beliebige `*.localhost`-Namen.
+- Build: Die CI prüft jetzt wirklich, ob die erzeugten TypeScript-Typen zum Rust-Code passen. Die Einstellung dafür griff bisher nicht, wenn `cargo` aus dem Wurzelordner lief.
+
 ## 1.3.5
 
 - Sicherheit: Bei einer https-Instanz folgt die App keiner Weiterleitung auf http mehr, auch nicht auf denselben Host. Vorher konnte das Session-Cookie so unverschlüsselt gesendet werden. Das Cookie ist jetzt als `Secure` markiert, und Weiterleitungen auf Adressen mit Zugangsdaten in der URL werden abgelehnt.

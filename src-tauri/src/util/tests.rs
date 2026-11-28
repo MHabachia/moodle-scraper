@@ -200,9 +200,30 @@ fn url_allowed_requires_same_origin() {
         "https://moodle.uni.de:8443/pluginfile.php/1/a.pdf",
         "https://moodle.uni.de.evil.example/x",
         "https://169.254.169.254/latest/meta-data",
+        "https://user@moodle.uni.de/pluginfile.php/1/a.pdf",
+        "https://user:pw@moodle.uni.de/pluginfile.php/1/a.pdf",
+        "https://:pw@moodle.uni.de/pluginfile.php/1/a.pdf",
     ] {
         assert!(!url_allowed(&base, &Url::parse(bad).unwrap()), "{bad}");
     }
+}
+
+#[test]
+fn only_localhost_and_loopback_ips_count_as_local() {
+    for h in ["localhost", "LOCALHOST", "127.0.0.1", "127.8.9.1", "::1", "[::1]"] {
+        assert!(is_local_host(h), "{h} sollte lokal sein");
+    }
+    for h in [
+        "moodle.localhost",
+        "localhost.evil.example",
+        "10.0.0.1",
+        "0.0.0.0",
+        "moodle.uni.de",
+    ] {
+        assert!(!is_local_host(h), "{h} darf nicht als lokal gelten");
+    }
+    assert!(normalize_url("http://localhost:8000").is_ok());
+    assert!(normalize_url("http://moodle.localhost").is_err());
 }
 
 #[test]
