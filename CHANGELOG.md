@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- Sicherheit: Abhängigkeiten mit bekannten Schwachstellen aktualisiert: `rustls-webpki` 0.103.17 und `webpki-roots` 1.0.12 (Prüfung von TLS-Zertifikaten), `url` 2.5.9 und `cookie` 0.18.3.
 - Sicherheit: Links mit Zugangsdaten in der Adresse (`user:pw@`) werden nicht mehr abgerufen.
 - Sicherheit: Unverschlüsseltes http ist nur noch für `localhost` und Loopback-Adressen erlaubt, nicht mehr für beliebige `*.localhost`-Namen.
 - Build: Die CI prüft jetzt wirklich, ob die erzeugten TypeScript-Typen zum Rust-Code passen. Die Einstellung dafür griff bisher nicht, wenn `cargo` aus dem Wurzelordner lief.
