@@ -5,6 +5,7 @@
 - Sicherheit: Links mit Zugangsdaten in der Adresse (`user:pw@`) werden nicht mehr abgerufen.
 - Sicherheit: Unverschlüsseltes http ist nur noch für `localhost` und Loopback-Adressen erlaubt, nicht mehr für beliebige `*.localhost`-Namen.
 - Build: Die CI prüft jetzt wirklich, ob die erzeugten TypeScript-Typen zum Rust-Code passen. Die Einstellung dafür griff bisher nicht, wenn `cargo` aus dem Wurzelordner lief.
+- Build: Ein Release wird erst nach Freigabe gebaut, ohne Cache und als Entwurf, der von Hand veröffentlicht wird. Der Signierschlüssel liegt nur noch im geschützten Release-Environment.
 
 ## 1.3.5
 

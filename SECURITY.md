@@ -18,4 +18,12 @@ Bitte keine Sicherheitslücken als öffentliches Issue melden. Nutze stattdessen
 ## Bekannte Grenzen
 
 - Die Installer sind nicht mit einem Entwicklerzertifikat signiert (macOS nur ad-hoc). Die Prüfsummen liegen jedem Release als `SHA256SUMS.txt` bei.
-- Die App sucht beim Start nach Updates (in den Einstellungen abschaltbar). Sie fragt dazu nur `github.com/MHabachia/moodle-scraper` ab und installiert erst nach deiner Bestätigung. Update-Pakete werden mit einem eigenen Schlüssel signiert und vor der Installation geprüft; der öffentliche Schlüssel ist in die App eingebaut. Gelangt der private Schlüssel in fremde Hände, könnten Updates untergeschoben werden. Er liegt deshalb nur als GitHub-Secret und in einer privaten Sicherung des Entwicklers.
+- Die App sucht beim Start nach Updates (in den Einstellungen abschaltbar). Sie fragt dazu nur `github.com/MHabachia/moodle-scraper` ab und installiert erst nach deiner Bestätigung. Update-Pakete werden mit einem eigenen Schlüssel signiert und vor der Installation geprüft; der öffentliche Schlüssel ist in die App eingebaut. Gelangt der private Schlüssel in fremde Hände, könnten Updates untergeschoben werden. Er liegt deshalb nur als Secret im GitHub-Environment `release` und in einer privaten Sicherung des Entwicklers. Ein Build mit dem Schlüssel startet nur bei einem geschützten Tag `v*` und nach Freigabe, das Ergebnis ist zunächst ein Entwurf.
+
+## Notfallplan: Update-Schlüssel kompromittiert
+
+1. Keine Releases mehr veröffentlichen, offene Entwürfe löschen. Ein verdächtiges veröffentlichtes Release sofort wieder zum Entwurf machen (`gh release edit vX.Y.Z --draft=true`), damit `latest.json` nicht mehr ausgeliefert wird.
+2. Neues Schlüsselpaar mit Passwort erzeugen (`npm run tauri signer generate`) und den alten privaten Schlüssel vorerst behalten.
+3. Eine Übergangsversion bauen: Sie enthält den neuen öffentlichen Schlüssel in `tauri.conf.json`, wird aber noch mit dem alten Schlüssel signiert, damit bestehende Installationen sie annehmen. So lief der Wechsel in 1.3.3.
+4. Ab der nächsten Version mit dem neuen Schlüssel signieren, die Environment-Secrets ersetzen und den alten Schlüssel vernichten.
+5. Ist der alte Schlüssel selbst nicht mehr vertrauenswürdig, entfällt Schritt 3. Dann im Changelog und im Release darauf hinweisen, dass einmal von Hand neu installiert werden muss.
