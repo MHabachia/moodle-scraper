@@ -1,6 +1,6 @@
 # Changelog
 
-## Unveröffentlicht
+## 1.3.6
 
 - Sicherheit: Abhängigkeiten mit bekannten Schwachstellen aktualisiert: `rustls-webpki` 0.103.17 und `webpki-roots` 1.0.12 (Prüfung von TLS-Zertifikaten), `url` 2.5.9 und `cookie` 0.18.3.
 - Sicherheit: Links mit Zugangsdaten in der Adresse (`user:pw@`) werden nicht mehr abgerufen.
