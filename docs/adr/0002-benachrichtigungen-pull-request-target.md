@@ -25,4 +25,4 @@ Variante 3. Dafür gelten diese Auflagen:
 
 - Werkzeuge wie zizmor oder actionlint markieren `pull_request_target` grundsätzlich. Bei Änderungen an `notify.yml` müssen die Auflagen oben erneut geprüft werden.
 - Änderungen an den Auslösern `issues`, `pull_request_target` und `workflow_run` wirken erst nach dem Merge auf `main`. Vorher lässt sich nur die Probenachricht testen.
-- Jede Person kann ein Issue öffnen und damit eine Nachricht auslösen. Das ist für dieses Repo vertretbar. Bei Missbrauch lässt sich `opened` auf Mitwirkende beschränken, über `author_association`.
+- Issue-Nachrichten gibt es nur, wenn der Autor des Issues `OWNER`, `MEMBER` oder `COLLABORATOR` ist (`author_association`, Issue #29). Das gilt für neue und für geschlossene Issues. Sonst könnte jede Person mit GitHub-Konto durch Öffnen und Schließen Nachrichten auslösen. Die Folge: Issues von Fremden, etwa Fehlerberichte, kommen nicht mehr aufs Handy.

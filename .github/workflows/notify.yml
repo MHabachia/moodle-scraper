@@ -5,7 +5,8 @@ name: Benachrichtigungen
 #  - Tests auf main (Erfolg und Fehler),
 #  - fehlgeschlagenen Tests in Pull Requests aus diesem Repository,
 #  - Pull Requests von Dependabot (Tests bestanden oder fehlgeschlagen),
-#  - neuen und geschlossenen Issues,
+#  - neuen und geschlossenen Issues von Owner, Mitgliedern und Collaborators
+#    (Issues fremder Konten bleiben stumm, damit niemand Nachrichten auslösen kann),
 #  - gemergten Pull Requests,
 #  - einer Probenachricht, die sich unter Actions > Benachrichtigungen > Run workflow auslösen lässt.
 #    Mit run_id zeigt sie die Fehlerursache eines früheren Laufs.
@@ -54,7 +55,8 @@ jobs:
     # Abbrüche in Pull Requests entstehen meist durch einen neuen Push (cancel-in-progress) und bleiben stumm.
     if: >-
       github.event_name == 'workflow_dispatch'
-      || github.event_name == 'issues'
+      || (github.event_name == 'issues'
+          && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association))
       || (github.event_name == 'pull_request_target' && github.event.pull_request.merged == true)
       || (github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Build')
       || (github.event_name == 'workflow_run'
