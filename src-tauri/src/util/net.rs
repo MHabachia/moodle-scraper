@@ -56,11 +56,10 @@ pub fn normalize_url(input: &str) -> Result<Url, String> {
 
 /// localhost und Loopback sind für lokale Tests erlaubt (sonst nur https).
 pub fn is_local_host(host: &str) -> bool {
+    // Nur `localhost` und Loopback-IPs: Ob `*.localhost` wirklich auf Loopback auflöst,
+    // hängt vom System-Resolver ab. Dann ginge http womöglich doch ins Netz.
     let h = host.trim_matches(['[', ']']).to_lowercase();
-    if h == "localhost" || h.ends_with(".localhost") {
-        return true;
-    }
-    h.parse::<IpAddr>().is_ok_and(|ip| ip.is_loopback())
+    h == "localhost" || h.parse::<IpAddr>().is_ok_and(|ip| ip.is_loopback())
 }
 
 /// Interne Adressen, auf die wir nicht weiterleiten.
@@ -99,8 +98,11 @@ pub fn is_private_ip(ip: IpAddr) -> bool {
 }
 
 /// Nur Adressen mit demselben Schema, Host und Port wie Moodle dürfen abgerufen werden.
+/// Zugangsdaten in der URL würde reqwest als Basic-Auth mitschicken, solche Links werden abgelehnt.
 pub fn url_allowed(base: &Url, url: &Url) -> bool {
-    url.scheme() == base.scheme()
+    url.username().is_empty()
+        && url.password().is_none()
+        && url.scheme() == base.scheme()
         && url.host_str() == base.host_str()
         && url.port_or_known_default() == base.port_or_known_default()
 }

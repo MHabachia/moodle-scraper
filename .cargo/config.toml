@@ -1,0 +1,5 @@
+# ts-rs schreibt die TypeScript-Typen beim Testlauf nach src/generated.
+# Die Datei liegt im Wurzelordner, weil cargo die Config vom aktuellen Ordner aus sucht:
+# So greift sie bei `cargo test --manifest-path src-tauri/Cargo.toml` (CI, README) und in src-tauri/.
+[env]
+TS_RS_EXPORT_DIR = { value = "src/generated", relative = true }
