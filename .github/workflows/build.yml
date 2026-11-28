@@ -22,6 +22,9 @@ jobs:
     name: Installer (${{ matrix.label }})
     needs: tests
     timeout-minutes: 60
+    # Nur dieses Environment kennt den Signierschlüssel. Es ist auf Tags v* beschränkt und
+    # wartet auf eine Freigabe in GitHub, bevor der Job startet.
+    environment: release
     permissions:
       contents: write
     strategy:
@@ -44,7 +47,6 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          cache: npm
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@686976e191b89faba57d3206551f0f330d8cb249 # stable
@@ -52,10 +54,8 @@ jobs:
           toolchain: stable
           targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
-      - name: Cache Rust
-        uses: swatinem/rust-cache@2201cc584a476d1b508be977bbe4b7d1c7a52e9c # v2.9.3
-        with:
-          workspaces: './src-tauri -> target'
+      # Bewusst ohne npm- und Rust-Cache: Der Installer wird signiert, ein Cache aus einem
+      # anderen Lauf soll nicht hineingeraten. Der Build dauert dafür länger.
 
       - name: Install frontend dependencies
         run: npm ci
@@ -79,7 +79,8 @@ jobs:
             - Windows: in SmartScreen auf „Weitere Informationen“ und „Trotzdem ausführen“ klicken.
 
             Mit `SHA256SUMS.txt` lässt sich der Download prüfen. Die übrigen Dateien (`latest.json`, `.app.tar.gz`) braucht nur die automatische Update-Funktion der App.
-          releaseDraft: false
+          # Als Entwurf: latest.json wird erst mit dem Veröffentlichen für die Update-Funktion sichtbar
+          releaseDraft: true
           prerelease: false
           # latest.json enthält die Signaturen; einzelne .sig-Dateien braucht das Release nicht
           uploadUpdaterJson: true
